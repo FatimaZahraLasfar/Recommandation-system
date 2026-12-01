@@ -1,0 +1,64 @@
+name: CML - expériences
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  experiments:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        n_factors: [10, 20, 50]
+    env:
+      RECO_OVERRIDES: svd.n_factors=${{ matrix.n_factors }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Pipeline complet (données -> entraînement -> évaluation -> promotion)
+        run: sh scripts/run_pipeline.sh
+      - name: Garde-fou qualité sur les métriques réelles
+        run: pytest -q tests/test_pipeline_metrics.py
+      - name: Conserver les métriques de cette configuration
+        run: |
+          mkdir -p out
+          cp metrics/metrics.json out/metrics_${{ matrix.n_factors }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp-${{ matrix.n_factors }}
+          path: out/
+
+  report:
+    needs: experiments
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install matplotlib==3.9.2
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: exp-*
+          path: out
+          merge-multiple: true
+      - name: Construire le rapport comparatif
+        run: python scripts/build_report.py out baseline/metrics.json report.md
+      - uses: iterative/setup-cml@v2
+      - name: Publier le rapport dans la pull request
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cml asset publish out/compare.png --md >> report.md
+          cml comment update report.md

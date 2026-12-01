@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Secrets et environnement local
+.env
+
+# Suivi MLflow local
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Journaux et rapports générés
+logs/
+reports/
+out/
+
+# Données et artefacts : gérés par DVC, jamais par Git
+/data/raw
+/data/processed
+/models
+/figures
