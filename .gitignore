@@ -1,0 +1,46 @@
+﻿# Environment variables and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+**/.pytest_cache/
+**/.ruff_cache/
+**/*.egg-info/
+
+# Node.js
+**/node_modules/
+**/dist/
+**/build/
+
+# DVC local cache and temporary files
+**/.dvc/cache/
+**/.dvc/tmp/
+**/.dvc-storage/
+
+# MovieLens dataset and generated artifacts
+backend/reco-ab/ml-100k.zip
+backend/reco-ab/data/raw/
+backend/reco-ab/data/processed/
+backend/reco-ab/models/
+backend/reco-ab/figures/
+
+# MLflow local files
+**/mlflow.db
+**/mlruns/
+**/mlartifacts/
+
+# Logs and generated reports
+**/logs/
+**/reports/
+**/out/
+
+# Operating system and IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
