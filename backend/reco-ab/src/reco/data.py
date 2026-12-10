@@ -52,17 +52,28 @@ def make_synthetic(n_users=400, n_items=300, n_genres=8, seed=42):
 def download_ml100k():
     archive_path = Path("ml-100k.zip")
 
-    if not archive_path.exists():
-        raise FileNotFoundError(
-            f"MovieLens archive not found: {archive_path.resolve()}"
+    if archive_path.exists():
+        archive = archive_path
+        print(f"Using local MovieLens archive: {archive_path.resolve()}")
+    else:
+        print(f"Downloading MovieLens 100K from {URL}")
+        with urllib.request.urlopen(URL, timeout=120) as response:
+            archive = io.BytesIO(response.read())
+
+    with zipfile.ZipFile(archive, "r") as z:
+        ratings = pd.read_csv(
+            z.open("ml-100k/u.data"),
+            sep="\t",
+            names=["user_id", "item_id", "rating", "timestamp"],
+        )
+        cols = ["item_id", "title", "release_date", "video_release", "imdb_url"] + GENRES
+        items = pd.read_csv(
+            z.open("ml-100k/u.item"),
+            sep="|",
+            names=cols,
+            encoding="latin-1",
         )
 
-    z = zipfile.ZipFile(archive_path, "r")
-    ratings = pd.read_csv(
-        z.open("ml-100k/u.data"), sep="\t", names=["user_id", "item_id", "rating", "timestamp"]
-    )
-    cols = ["item_id", "title", "release_date", "video_release", "imdb_url"] + GENRES
-    items = pd.read_csv(z.open("ml-100k/u.item"), sep="|", names=cols, encoding="latin-1")
     return ratings, items[["item_id", "title"] + GENRES]
 
 
