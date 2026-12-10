@@ -39,7 +39,7 @@ def main(out_dir, baseline_path, output):
         fig.tight_layout(); fig.savefig(Path(out_dir) / "compare.png", dpi=120)
     except Exception as exc:  # le rapport texte reste valide sans figure
         print("figure ignorée :", exc)
-    Path(output).write_text("\n".join(lines))
+    Path(output).write_text("\n".join(lines), encoding="utf-8")
 
 
 if __name__ == "__main__":

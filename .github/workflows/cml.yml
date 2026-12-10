@@ -1,0 +1,91 @@
+name: CML - experiments
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+defaults:
+  run:
+    working-directory: backend/reco-ab
+
+jobs:
+  experiments:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        n_factors: [10, 20, 50]
+
+    env:
+      RECO_OVERRIDES: data.dataset=synthetic,svd.n_factors=${{ matrix.n_factors }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            backend/reco-ab/requirements.txt
+            backend/reco-ab/requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run experiment pipeline
+        run: sh scripts/run_pipeline.sh
+
+      - name: Validate experiment metrics
+        run: pytest -q tests/test_pipeline_metrics.py
+
+      - name: Prepare experiment metrics artifact
+        run: |
+          mkdir -p out
+          cp metrics/metrics.json out/metrics_${{ matrix.n_factors }}.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exp-${{ matrix.n_factors }}
+          path: backend/reco-ab/out/
+
+  report:
+    needs: experiments
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install report dependency
+        run: pip install matplotlib==3.9.2
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: exp-*
+          path: backend/reco-ab/out
+          merge-multiple: true
+
+      - name: Build comparison report
+        working-directory: backend/reco-ab
+        run: python scripts/build_report.py out baseline/metrics.json report.md
+
+      - uses: iterative/setup-cml@v2
+
+      - name: Publish report in pull request
+        working-directory: backend/reco-ab
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f out/compare.png ]; then
+            cml asset publish out/compare.png --md >> report.md
+          else
+            echo "Comparison figure unavailable; publishing the Markdown report only."
+          fi
+          cml comment update report.md
