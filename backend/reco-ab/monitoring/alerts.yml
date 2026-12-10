@@ -1,0 +1,26 @@
+groups:
+  - name: reco-api
+    rules:
+      - alert: RecoHighLatencyP95
+        expr: histogram_quantile(0.95, sum(rate(reco_latency_seconds_bucket[5m])) by (le)) > 0.2
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Latence p95 de /recommend supérieure à 200 ms"
+
+      - alert: RecoApiDown
+        expr: up{job="reco-api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "L'API de recommandation ne répond plus"
+
+      - alert: RecoChallengerCtrDrop
+        # CTR simulé du challenger nettement sous celui du contrôle sur 30 min
+        expr: |
+          (sum(increase(reco_clicks_total{arm="challenger"}[30m])) / sum(increase(reco_requests_total{arm="challenger"}[30m])))
+          < 0.5 * (sum(increase(reco_clicks_total{arm="control"}[30m])) / sum(increase(reco_requests_total{arm="control"}[30m])))
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Le challenger a un CTR inférieur de moitié à celui du contrôle"
