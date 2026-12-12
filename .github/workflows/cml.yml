@@ -85,11 +85,12 @@ jobs:
         working-directory: backend/reco-ab
         env:
           REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO_URL: https://github.com/FatimaZahraLasfar/Recommandation-system
         run: |
-          if [ -f out/compare.png ]; then
-            cml asset publish out/compare.png --md >> report.md
-          else
-            echo "Comparison figure unavailable; publishing the Markdown report only."
-          fi
           cml comment update report.md
+
+      - name: Upload comparison chart
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison-chart
+          path: backend/reco-ab/out/compare.png
+          if-no-files-found: warn
