@@ -82,6 +82,7 @@ jobs:
         working-directory: backend/reco-ab
         env:
           REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_URL: https://github.com/FatimaZahraLasfar/Recommandation-system
         run: |
           if [ -f out/compare.png ]; then
             cml asset publish out/compare.png --md >> report.md
