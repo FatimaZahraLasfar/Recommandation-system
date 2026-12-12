@@ -1,0 +1,6 @@
+[core]
+    remote = backblaze
+['remote "backblaze"']
+    url = s3://reco-ab-dvc-storage
+    endpointurl = https://s3.eu-central-003.backblazeb2.com
+    region = eu-central-003
