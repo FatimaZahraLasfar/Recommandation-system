@@ -2,6 +2,9 @@ name: CML - experiments
 
 on:
   pull_request:
+  push:
+    branches:
+      - feature/backend-structure
 
 permissions:
   contents: read
