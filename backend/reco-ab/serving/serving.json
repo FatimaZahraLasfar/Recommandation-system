@@ -1,0 +1,13 @@
+{
+  "champion": "svd",
+  "challenger": "hybrid",
+  "challenger_share": 0.5,
+  "salt": "ab-v1",
+  "decision": "promu",
+  "metric": "hit_rate_at_k",
+  "candidate": "svd",
+  "candidate_score": 0.41739130434782606,
+  "previous_champion": null,
+  "previous_score": null,
+  "min_improvement": 0.005
+}

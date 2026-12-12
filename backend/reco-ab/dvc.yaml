@@ -1,0 +1,53 @@
+﻿
+stages:
+  download:
+    cmd: python -m reco.data download
+    deps:
+      - src/reco/data.py
+    params:
+      - data.dataset
+      - data.seed
+    outs:
+      - data/raw
+
+  prepare:
+    cmd: python -m reco.data prepare
+    deps:
+      - src/reco/data.py
+      - data/raw
+    params:
+      - data.positive_threshold
+      - data.test_items_per_user
+    outs:
+      - data/processed
+
+  train:
+    cmd: python -m reco.train
+    deps:
+      - src/reco/models.py
+      - src/reco/train.py
+      - data/processed
+    params:
+      - models
+      - svd
+      - content
+      - hybrid
+      - eval.k
+    outs:
+      - models
+
+  evaluate:
+    cmd: python -m reco.evaluate
+    deps:
+      - src/reco/metrics.py
+      - src/reco/evaluate.py
+      - models
+      - data/processed/test.csv
+    params:
+      - eval.k
+    metrics:
+      - metrics/metrics.json:
+          cache: false
+    outs:
+      - figures/metrics.png:
+          cache: false
