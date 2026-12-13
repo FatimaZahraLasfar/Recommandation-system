@@ -65,8 +65,8 @@ Sans `make` : `docker compose up --build -d mlflow && docker compose run --rm pi
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-dvc remote list            # affiche les remotes configurés (peut être vide au départ)
-dvc pull                   # à utiliser après configuration du remote DVC
+dvc remote list            # affiche le remote Backblaze configuré
+dvc pull                   # récupère les données et artefacts depuis le remote si nécessaire
 make pipeline              # dvc repro + promotion
 make test                  # tests unitaires, API, validation de modèle
 make api                   # API sur http://localhost:8000
@@ -75,16 +75,39 @@ make simulate              # trafic simulé contre l'API locale
 
 Pour un essai rapide sans Internet : `RECO_OVERRIDES="data.dataset=synthetic" make pipeline`.
 
-### Configuration du remote DVC (étape à réaliser ultérieurement)
 
-Le dépôt Git et l'initialisation DVC existent déjà. Git est initialisé à la racine du monorepo : ne lancez pas `git init` dans ce sous-dossier.
+### Configuration du remote DVC — Backblaze B2
 
-Lorsque le stockage distant sera choisi, configurez-le depuis ce dossier :
+Le projet utilise un remote DVC hébergé sur Backblaze B2.
+
+- **Remote** : `backblaze`
+- **Bucket** : `reco-ab-dvc-storage`
+- **Endpoint** : `https://s3.eu-central-003.backblazeb2.com`
+- **Région** : `eu-central-003`
+
+Le remote est déjà configuré dans `.dvc/config`.
+
+Pour configurer les identifiants localement :
 
 ```bash
-dvc remote add -d storage <CHEMIN_OU_URL>
+dvc remote modify --local backblaze access_key_id YOUR_KEY_ID
+dvc remote modify --local backblaze secret_access_key YOUR_SECRET
+```
+
+Utiliser une application key Backblaze autorisée sur le bucket `reco-ab-dvc-storage`, avec les permissions nécessaires pour lire, écrire, supprimer et lister les fichiers.
+
+Ne pas définir de préfixe `namePrefix` restrictif : DVC utilise notamment le chemin `files/md5/` dans le bucket.
+
+Les identifiants sont stockés dans `.dvc/config.local`, un fichier ignoré par Git. Ne jamais versionner ni partager ce fichier.
+
+Commandes utiles :
+
+```bash
+dvc pull
+dvc status
 dvc push
 ```
+
 
 ## Variables d'environnement
 
@@ -98,7 +121,9 @@ dvc push
 | `AB_LOG` | `logs/ab_events.jsonl` | journal des impressions et clics |
 | `RECO_OVERRIDES` | vide | surcharge de `params.yaml`, ex. `svd.n_factors=50,eval.k=5` |
 
-Aucun secret n'est nécessaire. Copier `.env.example` en `.env` si besoin (fichier ignoré par Git).
+L'application peut être exécutée sans identifiants Backblaze si les données et artefacts nécessaires sont déjà disponibles localement. En revanche, les opérations `dvc pull` et `dvc push` nécessitent une application key Backblaze configurée localement. Les secrets ne doivent jamais être commités dans Git.
+
+Copier `.env.example` en `.env` si besoin (fichier ignoré par Git).
 
 ## Pipeline et modèles
 
@@ -131,10 +156,7 @@ est le bras `control`, le meilleur autre modèle est le `challenger`.
 
 - `.github/workflows/ci.yml` : lint (ruff), tests (pytest), construction de l'image Docker et
   exécution du pipeline dans l'image.
-- `.github/workflows/cml.yml` : sur chaque pull request, matrice `svd.n_factors ∈ {10, 20, 50}`,
-  pipeline complet pour chaque valeur, garde-fou qualité, puis commentaire CML avec tableaux,
-  écart à la popularité, écart à la référence `baseline/metrics.json` et courbe comparative.
-  Créer la référence après un premier pipeline validé : `make baseline`, puis commit.
+- `.github/workflows/cml.yml` : exécute une matrice d'expériences DVC avec `svd.n_factors ∈ {10, 20, 50}`, sur le jeu de données MovieLens 100K. Chaque configuration entraîne et évalue les modèles sans déclencher la promotion automatique. Les métriques sont comparées à `baseline/metrics.json`, puis un rapport Markdown et une courbe comparative sont générés. Le commentaire CML est publié uniquement dans les pull requests.
 
 ## Supervision
 

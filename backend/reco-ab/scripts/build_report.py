@@ -6,7 +6,19 @@ from pathlib import Path
 
 
 def main(out_dir, baseline_path, output):
-    files = sorted(Path(out_dir).glob("metrics_*.json"), key=lambda p: int(p.stem.split("_")[1]))
+    out_path = Path(out_dir)
+    out_path.mkdir(parents=True, exist_ok=True)
+
+    files = sorted(
+        out_path.glob("metrics_*.json"),
+        key=lambda p: int(p.stem.split("_")[1])
+    )
+
+    if not files:
+        raise SystemExit(
+            f"No experiment metrics found in {out_path}. "
+            "Expected metrics_10.json, metrics_20.json, metrics_50.json."
+        )
     baseline = json.loads(Path(baseline_path).read_text()) if Path(baseline_path).exists() else {}
     lines = ["## Rapport d'expériences CML", "",
              "Chaque configuration fait varier `svd.n_factors`. "

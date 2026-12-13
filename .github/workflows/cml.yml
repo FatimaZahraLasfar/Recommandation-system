@@ -7,8 +7,9 @@ on:
       - feature/backend-structure
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
+  issues: write
 
 defaults:
   run:
@@ -21,9 +22,6 @@ jobs:
       fail-fast: false
       matrix:
         n_factors: [10, 20, 50]
-
-    env:
-      RECO_OVERRIDES: data.dataset=synthetic,svd.n_factors=${{ matrix.n_factors }}
 
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +38,7 @@ jobs:
         run: pip install -r requirements-dev.txt
 
       - name: Run experiment pipeline
-        run: sh scripts/run_pipeline.sh
+        run: dvc exp run --set-param svd.n_factors=${{ matrix.n_factors }}
 
       - name: Validate experiment metrics
         run: pytest -q tests/test_pipeline_metrics.py
@@ -79,14 +77,16 @@ jobs:
         working-directory: backend/reco-ab
         run: python scripts/build_report.py out baseline/metrics.json report.md
 
-      - uses: iterative/setup-cml@v2
+      - name: Set up CML
+        if: github.event_name == 'pull_request'
+        uses: iterative/setup-cml@v2
 
       - name: Publish report in pull request
+        if: github.event_name == 'pull_request'
         working-directory: backend/reco-ab
         env:
           REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cml comment update report.md
+        run: cml comment update report.md
 
       - name: Upload comparison chart
         uses: actions/upload-artifact@v4
