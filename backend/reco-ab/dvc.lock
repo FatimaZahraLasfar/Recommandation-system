@@ -1,0 +1,110 @@
+schema: '2.0'
+stages:
+  download:
+    cmd: python -m reco.data download
+    deps:
+    - path: src/reco/data.py
+      hash: md5
+      md5: 6329b1f95e7582a1025446638b76ed4b
+      size: 4943
+    params:
+      params.yaml:
+        data.dataset: ml-100k
+        data.seed: 42
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: a3de149d61b6df27ddca8addb65d25b1.dir
+      size: 2194252
+      nfiles: 2
+  prepare:
+    cmd: python -m reco.data prepare
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: a3de149d61b6df27ddca8addb65d25b1.dir
+      size: 2194252
+      nfiles: 2
+    - path: src/reco/data.py
+      hash: md5
+      md5: 6329b1f95e7582a1025446638b76ed4b
+      size: 4943
+    params:
+      params.yaml:
+        data.positive_threshold: 4
+        data.test_items_per_user: 3
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 37732f5f3550857832c0518fea3761ad.dir
+      size: 2194286
+      nfiles: 3
+  train:
+    cmd: python -m reco.train
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 37732f5f3550857832c0518fea3761ad.dir
+      size: 2194286
+      nfiles: 3
+    - path: src/reco/models.py
+      hash: md5
+      md5: f493dd13c13209373c280378de883ac2
+      size: 5192
+    - path: src/reco/train.py
+      hash: md5
+      md5: fcdecd35af052d13e63ca07cd7a5e0c1
+      size: 1900
+    params:
+      params.yaml:
+        content:
+          pop_tiebreak: 0.001
+        eval.k: 10
+        hybrid:
+          w_svd: 0.7
+          w_content: 0.3
+        models:
+        - popularity
+        - svd
+        - content
+        - hybrid
+        svd:
+          n_factors: 20
+    outs:
+    - path: models
+      hash: md5
+      md5: be37c96f45a939ffa699034612f27de6.dir
+      size: 14443529
+      nfiles: 5
+  evaluate:
+    cmd: python -m reco.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 1083d674b05160f32b5f077e468d8726
+      size: 57443
+    - path: models
+      hash: md5
+      md5: be37c96f45a939ffa699034612f27de6.dir
+      size: 14443529
+      nfiles: 5
+    - path: src/reco/evaluate.py
+      hash: md5
+      md5: 32e1bf506cf85c1d84a00e5cdbf49856
+      size: 1707
+    - path: src/reco/metrics.py
+      hash: md5
+      md5: 994deac58cee935f4b5366371658daff
+      size: 975
+    params:
+      params.yaml:
+        eval.k: 10
+    outs:
+    - path: figures/metrics.png
+      hash: md5
+      md5: fe9a771b997bc1c5379caa1fb0a583a1
+      size: 24061
+    - path: metrics/metrics.json
+      hash: md5
+      md5: a1bf92f9bb06a3834beafa65ef5d0c5a
+      size: 987

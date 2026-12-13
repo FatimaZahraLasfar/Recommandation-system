@@ -1,0 +1,36 @@
+data:
+  dataset: ml-100k          # ml-100k | synthetic
+  positive_threshold: 4     # note >= seuil => interaction positive
+  test_items_per_user: 3    # derniers positifs de chaque utilisateur mis de côté
+  seed: 42
+
+eval:
+  k: 10
+
+models:
+  - popularity
+  - svd
+  - content
+  - hybrid
+
+svd:
+  n_factors: 20
+
+content:
+  pop_tiebreak: 0.001
+
+hybrid:
+  w_svd: 0.7
+  w_content: 0.3
+
+promotion:
+  metric: hit_rate_at_k
+  min_improvement: 0.005    # le candidat doit battre le champion de cette marge
+
+ab:
+  challenger_share: 0.5
+  salt: ab-v1
+
+mlflow:
+  experiment: reco-ab
+  registered_model: recommender
